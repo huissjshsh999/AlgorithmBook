@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141c">
+  <title>Алгоритмы</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10141c;--panel:#191f2b;--panel2:#202838;--line:#2b3546;--text:#f1f4f9;--muted:#9aa6b8;--accent:#83b7ff;--danger:#ff8888}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,textarea{font:inherit}
+    button{cursor:pointer}
+    .app{width:min(100%,680px);min-height:100dvh;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+    .top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+    .back{width:42px;height:42px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font-size:21px}
+    .brand{flex:1;min-width:0}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:700}.heading{font-size:27px;line-height:1.2;font-weight:750;overflow-wrap:anywhere;margin-top:3px}
+    .iconbtn{width:40px;height:40px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--muted);font-size:18px}
+    .search{width:100%;height:50px;border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:0 16px;color:var(--text);outline:none;margin:0 0 18px}
+    .search:focus,input:focus,textarea:focus{border-color:var(--accent)}
+    .section-label{color:var(--muted);font-size:12px;letter-spacing:.12em;font-weight:700;margin:20px 0 10px}
+    .item{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;min-width:0}
+    .item-main{flex:1;min-width:0;background:none;border:0;color:var(--text);text-align:left;padding:0}
+    .item-title{font-weight:650;font-size:16px;overflow-wrap:anywhere}.item-sub{color:var(--muted);font-size:13px;margin-top:3px}
+    .arrow{color:var(--muted);font-size:21px;padding-left:3px}
+    .actions{display:flex;gap:6px}.smallbtn{width:34px;height:34px;border:0;border-radius:10px;background:var(--panel2);color:var(--muted);font-size:16px}
+    .smallbtn.delete{color:var(--danger)}
+    .primary{width:100%;min-height:50px;border:0;border-radius:15px;background:var(--accent);color:#101722;font-weight:750;margin-top:10px;padding:12px 16px}
+    .empty{border:1px dashed #3a4659;border-radius:17px;padding:24px 18px;text-align:center;color:var(--muted);margin-top:10px}
+    .empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:5px}
+    .algorithm{width:100%;min-height:48vh;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--text);line-height:1.6;outline:none}
+    .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+    .savebar{display:flex;gap:9px}.savebar .primary{flex:1}.save-status{min-height:20px;color:var(--muted);font-size:12px;margin-top:8px;text-align:center}
+    dialog{width:calc(100% - 32px);max-width:440px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);padding:20px;box-shadow:0 20px 70px #0009}
+    dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
+    .modal-title{font-size:20px;font-weight:750;margin:0 0 16px}.field{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:#111722;color:var(--text);padding:13px;margin:0 0 12px;outline:none}
+    .modal-actions{display:flex;gap:9px}.modal-actions button{flex:1;min-height:46px;border-radius:12px;font-weight:700}.secondary{border:1px solid var(--line);background:var(--panel2);color:var(--text)}.confirm{border:0;background:var(--accent);color:#101722}
+    .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#eaf2ff;color:#111a28;border-radius:12px;padding:10px 15px;font-size:13px;font-weight:650;transition:.2s;max-width:90%;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(min-width:560px){.app{padding-top:32px}.heading{font-size:30px}}
+  </style>
+</head>
+<body>
+  <main id="app" class="app"></main>
+  <dialog id="editorDialog">
+    <form id="editorForm">
+      <h2 id="dialogTitle" class="modal-title">Создать</h2>
+      <input id="dialogInput" class="field" maxlength="90" autocomplete="off" placeholder="Название" required>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="cancelDialog">Отмена</button>
+        <button type="submit" class="confirm">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+<script>
+(() => {
+  const STORAGE_KEY = 'algorithm-book-data-v1';
+  const root = document.getElementById('app');
+  const dialog = document.getElementById('editorDialog');
+  const dialogForm = document.getElementById('editorForm');
+  const dialogInput = document.getElementById('dialogInput');
+  const dialogTitle = document.getElementById('dialogTitle');
+  let data = loadData();
+  let view = 'home';
+  let currentTopicId = null;
+  let currentTaskId = null;
+  let searchQuery = '';
+  let modalAction = null;
+  let toastTimer = null;
+
+  function loadData(){
+    try { const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(parsed) ? parsed : []; }
+    catch { return []; }
+  }
+  function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  function id(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(value){ return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function topic(){ return data.find(x => x.id === currentTopicId); }
+  function task(){ const t = topic(); return t && t.tasks.find(x => x.id === currentTaskId); }
+  function notify(message){
+    const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+  }
+  function openDialog(title, value, callback){
+    modalAction = callback; dialogTitle.textContent = title; dialogInput.value = value || ''; dialog.showModal();
+    setTimeout(() => { dialogInput.focus(); dialogInput.select(); }, 60);
+  }
+  function backButton(){ return `<button class="back" data-action="back" aria-label="Назад">‹</button>`; }
+  function header(title, subtitle, back=true, extra=''){
+    return `<header class="top">${back ? backButton() : ''}<div class="brand"><div class="eyebrow">${esc(subtitle)}</div><div class="heading">${esc(title)}</div></div>${extra}</header>`;
+  }
+  function topicRow(t){
+    return `<article class="item">
+      <button class="item-main" data-action="open-topic" data-id="${esc(t.id)}"><div class="item-title">${esc(t.name)}</div><div class="item-sub">${t.tasks.length} ${taskWord(t.tasks.length)}</div></button>
+      <div class="actions"><button class="smallbtn" data-action="rename-topic" data-id="${esc(t.id)}" aria-label="Переименовать">✎</button><button class="smallbtn delete" data-action="delete-topic" data-id="${esc(t.id)}" aria-label="Удалить">×</button></div>
+      <span class="arrow">›</span>
+    </article>`;
+  }
+  function taskRow(t){
+    return `<article class="item">
+      <button class="item-main" data-action="open-task" data-id="${esc(t.id)}"><div class="item-title">${esc(t.name)}</div><div class="item-sub">${t.algorithm && t.algorithm.trim() ? 'Алгоритм добавлен' : 'Алгоритм пока пустой'}</div></button>
+      <div class="actions"><button class="smallbtn" data-action="rename-task" data-id="${esc(t.id)}" aria-label="Переименовать">✎</button><button class="smallbtn delete" data-action="delete-task" data-id="${esc(t.id)}" aria-label="Удалить">×</button></div>
+      <span class="arrow">›</span>
+    </article>`;
+  }
+  function taskWord(n){
+    const n10=n%10,n100=n%100; if(n10===1&&n100!==11)return 'задача'; if(n10>=2&&n10<=4&&(n100<12||n100>14))return 'задачи'; return 'задач';
+  }
+  function renderHome(){
+    const q=searchQuery.trim().toLocaleLowerCase('ru');
+    let content='';
+    if(!q){
+      content=data.length ? data.map(topicRow).join('') : `<div class="empty"><strong>Пока здесь пусто</strong>Создай первую тему, например «Алгебра».</div>`;
+    } else {
+      const matchedTopics=data.filter(t=>t.name.toLocaleLowerCase('ru').includes(q));
+      const matchedTasks=[];
+      data.forEach(t=>t.tasks.forEach(k=>{ if(k.name.toLocaleLowerCase('ru').includes(q)||(k.algorithm||'').toLocaleLowerCase('ru').includes(q)) matchedTasks.push({topic:t,task:k}); }));
+      content=matchedTopics.length ? `<div class="section-label">ТЕМЫ</div>${matchedTopics.map(topicRow).join('')}` : '';
+      if(matchedTasks.length) content+=`<div class="section-label">ЗАДАЧИ</div>`+matchedTasks.map(x=>`<article class="item"><button class="item-main" data-action="search-open-task" data-topic="${esc(x.topic.id)}" data-id="${esc(x.task.id)}"><div class="item-title">${esc(x.task.name)}</div><div class="item-sub">${esc(x.topic.name)}</div></button><span class="arrow">›</span></article>`).join('');
+      if(!content) content=`<div class="empty"><strong>Ничего не найдено</strong>Попробуй другое название темы или задачи.</div>`;
+    }
+    root.innerHTML=`${header('Мои алгоритмы','ЛИЧНАЯ БИБЛИОТЕКА',false)}
+      <input class="search" id="search" type="search" placeholder="Найти тему или задачу…" value="${esc(searchQuery)}" autocomplete="off">
+      ${!q?'<div class="section-label">МОИ ТЕМЫ</div>':''}${content}
+      <button class="primary" data-action="add-topic">＋ Новая тема</button>`;
+    const input=document.getElementById('search'); input.addEventListener('input',e=>{const pos=e.target.selectionStart;searchQuery=e.target.value;renderHome();const next=document.getElementById('search');next.focus();next.setSelectionRange(pos,pos);});
+  }
+  function renderTopic(){
+    const t=topic(); if(!t){view='home';render();return;}
+    const content=t.tasks.length?t.tasks.map(taskRow).join(''):`<div class="empty"><strong>В этой теме пока нет задач</strong>Добавь задачу и запиши способ её решения.</div>`;
+    root.innerHTML=`${header(t.name,'ТЕМА')}
+      <div class="section-label">ЗАДАЧИ</div>${content}
+      <button class="primary" data-action="add-task">＋ Новая задача</button>`;
+  }
+  function renderTask(){
+    const k=task(); if(!k){view='topic';render();return;}
+    root.innerHTML=`${header(k.name,'АЛГОРИТМ')}
+      <p class="hint">Запиши порядок действий, формулы и пример решения.</p>
+      <textarea id="algorithm" class="algorithm" placeholder="1. Определи, что дано.&#10;2. Выбери нужную формулу.&#10;3. Подставь значения и реши…">${esc(k.algorithm||'')}</textarea>
+      <div class="savebar"><button class="primary" data-action="save-algorithm">Сохранить алгоритм</button><button class="iconbtn" data-action="rename-task" data-id="${esc(k.id)}" aria-label="Переименовать задачу">✎</button></div>
+      <div class="save-status" id="saveStatus"></div>`;
+  }
+  function render(){ if(view==='home')renderHome(); else if(view==='topic')renderTopic(); else renderTask(); }
+
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('[data-action]'); if(!b)return;
+    const action=b.dataset.action, targetId=b.dataset.id;
+    if(action==='back'){ if(view==='task')view='topic'; else {view='home';currentTopicId=null;currentTaskId=null;} render(); }
+    if(action==='add-topic')openDialog('Новая тема','',name=>{data.push({id:id(),name,tasks:[]});persist();render();notify('Тема создана');});
+    if(action==='open-topic'){currentTopicId=targetId;view='topic';render();}
+    if(action==='rename-topic'){const t=data.find(x=>x.id===targetId);if(t)openDialog('Переименовать тему',t.name,name=>{t.name=name;persist();render();notify('Название изменено');});}
+    if(action==='delete-topic'){const t=data.find(x=>x.id===targetId);if(t&&confirm(`Удалить тему «${t.name}» вместе со всеми задачами?`)){data=data.filter(x=>x.id!==targetId);persist();render();notify('Тема удалена');}}
+    if(action==='add-task')openDialog('Новая задача','',name=>{topic().tasks.push({id:id(),name,algorithm:''});persist();render();notify('Задача создана');});
+    if(action==='open-task'){currentTaskId=targetId;view='task';render();}
+    if(action==='search-open-task'){currentTopicId=b.dataset.topic;currentTaskId=targetId;view='task';render();}
+    if(action==='rename-task'){const k=topic()?.tasks.find(x=>x.id===targetId);if(k)openDialog('Переименовать задачу',k.name,name=>{k.name=name;persist();render();notify('Название изменено');});}
+    if(action==='delete-task'){const k=topic()?.tasks.find(x=>x.id===targetId);if(k&&confirm(`Удалить задачу «${k.name}»?`)){topic().tasks=topic().tasks.filter(x=>x.id!==targetId);persist();render();notify('Задача удалена');}}
+    if(action==='save-algorithm'){const k=task();if(k){k.algorithm=document.getElementById('algorithm').value;persist();document.getElementById('saveStatus').textContent='Сохранено на этом устройстве';notify('Алгоритм сохранён');}}
+  });
+  dialogForm.addEventListener('submit',e=>{e.preventDefault();const value=dialogInput.value.trim();if(!value)return;const callback=modalAction;modalAction=null;dialog.close();if(callback)callback(value);});
+  document.getElementById('cancelDialog').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  window.handleNativeBack = () => {
+    if (view === 'task') { view = 'topic'; render(); return 'handled'; }
+    if (view === 'topic') { view = 'home'; currentTopicId = null; currentTaskId = null; render(); return 'handled'; }
+    return 'exit';
+  };
+  render();
+})();
+</script>
+</body>
+</html>
